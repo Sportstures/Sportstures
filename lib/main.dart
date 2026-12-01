@@ -1,5 +1,9 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
+
+import 'firebase_options.dart';
 
 import 'api/api_client.dart';
 import 'api/session.dart';
@@ -36,21 +40,33 @@ import 'pages/support/help_page.dart';
 import 'pages/support/policy_page.dart';
 import 'widgets/site/site_routes.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   // Plain addresses such as /signup?invite=<code>, which is what invitation links use. The host must
   // serve index.html for every path (a rewrite of /* to /index.html). Does nothing outside the web.
   usePathUrlStrategy();
-  runApp(const TobunApp());
+
+  // Analytics is optional: if Firebase can't start (an ad blocker, no network), the site still runs.
+  FirebaseAnalytics? analytics;
+  try {
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.web);
+    analytics = FirebaseAnalytics.instance;
+  } catch (e) {
+    debugPrint('Firebase did not start: $e');
+  }
+  runApp(TobunApp(analytics: analytics));
 }
 
 class TobunApp extends StatefulWidget {
   /// Pass a [session] to run against a different backend or token store (tests do).
   /// Pass [matches] to change where fixtures and results come from; `MatchStore.sample()`
   /// uses the built-in sample data and never calls the backend.
-  const TobunApp({super.key, this.session, this.matches});
+  /// Pass [analytics] to record page views in Firebase Analytics; leave it out (tests) to record nothing.
+  const TobunApp({super.key, this.session, this.matches, this.analytics});
 
   final Session? session;
   final MatchStore? matches;
+  final FirebaseAnalytics? analytics;
 
   @override
   State<TobunApp> createState() => _TobunAppState();
@@ -89,6 +105,9 @@ class _TobunAppState extends State<TobunApp> {
       ),
       initialRoute: SiteRoutes.home,
       routes: _routes,
+      navigatorObservers: [
+        if (widget.analytics case final analytics?) FirebaseAnalyticsObserver(analytics: analytics),
+      ],
       // An invitation link arrives as /signup?invite=<code>. Open the page and keep the whole name,
       // so the sign-up page can read the code.
       onGenerateRoute: (settings) {
