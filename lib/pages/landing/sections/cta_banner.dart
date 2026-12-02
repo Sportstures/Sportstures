@@ -13,7 +13,6 @@ class CtaBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PhotoBackground(
-      asset: SiteImages.ctaCrowd,
       alignment: Alignment.bottomCenter,
       fallback: const DecoratedBox(
         decoration: BoxDecoration(
