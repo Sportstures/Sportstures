@@ -12,6 +12,7 @@ import '../../widgets/site/site_routes.dart';
 import '../../widgets/site/site_scaffold.dart';
 import '../../widgets/site/ui_kit.dart';
 import '../coach/photo_badge.dart';
+import '../matches/match_page.dart';
 
 /// One competition's table, decided by its own rules. Public: `/competition?id=<id>`.
 class CompetitionPage extends StatelessWidget {
@@ -80,7 +81,9 @@ class _CompetitionViewState extends State<_CompetitionView> {
         child: DividedColumn(
           children: [
             for (final f in matches)
-              Padding(
+              InkWell(
+                onTap: () => openSiteRoute(context, MatchPage.routeFor(f.id)),
+                child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(
                   children: [
@@ -103,6 +106,7 @@ class _CompetitionViewState extends State<_CompetitionView> {
                       StatusPill(f.status, color: f.status == 'live' ? Colors.red : AppColors.orange),
                   ],
                 ),
+              ),
               ),
           ],
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/models.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/formatters.dart';
+import 'site_routes.dart';
 import 'ui_kit.dart';
 
 // TODO: swap for real crest images once schools upload them
@@ -227,6 +228,21 @@ class _DateBadge extends StatelessWidget {
   }
 }
 
+/// Opens the match's own page when tapped. A match without an id (sample data) is not tappable.
+class _OpenMatch extends StatelessWidget {
+  const _OpenMatch({required this.id, required this.child});
+
+  final int? id;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = this.id;
+    if (id == null) return child;
+    return InkWell(onTap: () => openSiteRoute(context, '${SiteRoutes.match}?id=$id'), child: child);
+  }
+}
+
 class FixtureRow extends StatelessWidget {
   const FixtureRow({super.key, required this.fixture, this.action});
 
@@ -238,7 +254,9 @@ class FixtureRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return _OpenMatch(
+      id: fixture.id,
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
@@ -278,6 +296,7 @@ class FixtureRow extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }
@@ -327,7 +346,9 @@ class ResultRow extends StatelessWidget {
 
     const pill = StatusPill('Full time', color: AppColors.muted);
 
-    return Padding(
+    return _OpenMatch(
+      id: fixture.id,
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -355,6 +376,7 @@ class ResultRow extends StatelessWidget {
           );
         },
       ),
+    ),
     );
   }
 }
