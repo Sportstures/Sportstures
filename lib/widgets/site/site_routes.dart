@@ -51,6 +51,9 @@ abstract final class SiteRoutes {
   /// One competition's table. Takes `?id=<id>`.
   static const competition = '/competition';
 
+  /// One match: score, goals, lineups and report. Takes `?id=<id>`.
+  static const match = '/match';
+
   /// Score a match as it happens. Takes `?fixture=<id>`.
   static const coachLive = '/coach/live';
 
