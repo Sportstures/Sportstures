@@ -19,7 +19,6 @@ class FindUsCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: const PhotoBackground(
-              asset: SiteImages.contactMap,
               fallback: CustomPaint(painter: _StreetMapPainter()),
               child: SizedBox(
                 height: 160,

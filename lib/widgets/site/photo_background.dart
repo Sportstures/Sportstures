@@ -13,24 +13,22 @@ abstract final class SiteImages {
   static const appPhoneFront = 'assets/images/app_phone_front.png';
   static const appPhoneAngled = 'assets/images/app_phone_angled.png';
 
-  // Still awaiting an export; these two fall back to a gradient/painter.
-  static const ctaCrowd = 'assets/images/cta_crowd.png';
-  static const contactMap = 'assets/images/contact_map.png';
 }
 
 /// Lays [child] over a cover photo, drawing [fallback] while the photo is
-/// missing or loading.
+/// missing or loading. With no [asset], only [fallback] is drawn, so the page
+/// never asks for a file that does not exist.
 class PhotoBackground extends StatelessWidget {
   const PhotoBackground({
     super.key,
-    required this.asset,
+    this.asset,
     required this.fallback,
     required this.child,
     this.overlay,
     this.alignment = Alignment.center,
   });
 
-  final String asset;
+  final String? asset;
   final Widget fallback;
   final Widget child;
 
@@ -43,14 +41,15 @@ class PhotoBackground extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(child: fallback),
-        Positioned.fill(
-          child: Image.asset(
-            asset,
-            fit: BoxFit.cover,
-            alignment: alignment,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        if (asset != null)
+          Positioned.fill(
+            child: Image.asset(
+              asset!,
+              fit: BoxFit.cover,
+              alignment: alignment,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
           ),
-        ),
         if (overlay != null)
           Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: overlay))),
         child,
