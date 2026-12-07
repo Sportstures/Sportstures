@@ -1,3 +1,4 @@
+import '../data/api_matches.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
 
@@ -34,7 +35,7 @@ class LearnerTeam {
     return LearnerTeam(
       id: json['id'] as int,
       name: '${json['name']}',
-      level: json['ageGroup'] as String? ?? json['level'] as String?,
+      level: json['ageGroup'] as String? ?? ApiMatchSource.ageGroupLabel(json['level'] as String?),
       sport: sport?['name'] as String?,
       schoolName: school?['name'] as String?,
       schoolId: school?['id'] as int?,

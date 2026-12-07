@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:website/api/api_client.dart';
+import 'package:website/api/learner_api.dart';
 import 'package:website/api/session.dart';
 import 'package:website/pages/learner/learner_home_page.dart';
 
@@ -180,6 +181,12 @@ void main() {
     await tester.tap(find.byTooltip('Stop following this team'));
     await tester.pumpAndSettle();
     expect(b.calls, contains('DELETE /api/me/favorites/teams/40'));
+  });
+
+  test('a team level is shown the way the rest of the site shows it', () {
+    expect(LearnerTeam.fromJson({'id': 1, 'name': 'X', 'level': '1st_team'}).level, '1st Team');
+    expect(LearnerTeam.fromJson({'id': 1, 'name': 'X', 'level': 'u16'}).level, 'U/16');
+    expect(LearnerTeam.fromJson({'id': 1, 'name': 'X', 'level': 'u16', 'ageGroup': 'U/16'}).level, 'U/16');
   });
 
   testWidgets('favourite sports are chips that switch on and off', (tester) async {
