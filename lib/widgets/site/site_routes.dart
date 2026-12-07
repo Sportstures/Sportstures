@@ -27,6 +27,9 @@ abstract final class SiteRoutes {
   /// The signed-in player's page: their teams, school and what they follow.
   static const learner = '/me';
 
+  /// A player's inbox and what they are told about.
+  static const learnerNotifications = '/me/notifications';
+
   /// The signed-in coach's area.
   static const coach = '/coach';
   static const coachTeam = '/coach/team';

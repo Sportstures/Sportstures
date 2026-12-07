@@ -8,6 +8,7 @@ import '../../widgets/site/page_hero.dart';
 import '../../widgets/site/site_routes.dart';
 import '../../widgets/site/site_scaffold.dart';
 import '../../widgets/site/ui_kit.dart';
+import 'learner_guard.dart';
 
 /// "My Sportstures": a learner's teams, their school's teams to join, and what they follow.
 class LearnerHomePage extends StatelessWidget {
@@ -15,50 +16,22 @@ class LearnerHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final session = SessionScope.of(context);
-    final user = session.user;
-    if (user != null && user.isLearner) return _LearnerHome(learner: user);
-
-    final Widget body;
-    if (session.isRestoring) {
-      body = const Center(child: CircularProgressIndicator());
-    } else if (user == null) {
-      body = SectionCard(
-        title: 'Log in to continue',
-        child: Column(
-          children: [
-            const EmptyState('My Sportstures is for signed-in players.'),
-            const SizedBox(height: 12),
-            SiteButton(label: 'LOG IN', small: true, onPressed: () => openSiteRoute(context, SiteRoutes.login)),
-            const SizedBox(height: 12),
-          ],
-        ),
-      );
-    } else {
-      body = const SectionCard(
-        title: 'Players only',
-        child: Padding(
-          padding: EdgeInsets.only(bottom: 12),
-          child: EmptyState('This page is for player accounts. Coaches have their own area under My Team.'),
-        ),
-      );
-    }
-    return SiteScaffold(
+    return LearnerGuard(
       currentRoute: SiteRoutes.learner,
-      children: [
-        const PageHero(title: 'My Sportstures', breadcrumb: 'My Sportstures', subtitle: 'Your teams, your school and what you follow.'),
-        ContentWidth(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: body)),
-      ],
+      title: 'My Sportstures',
+      subtitle: 'Your teams, your school and what you follow.',
+      builder: (context, learner) => _LearnerHome(learner: learner),
     );
   }
 }
 
 class _Data {
-  const _Data({required this.teams, required this.school, required this.favourites});
+  const _Data({required this.teams, required this.school, required this.favourites, required this.sports});
 
   final List<MyTeam> teams;
   final SchoolSports school;
   final Favourites favourites;
+  final List<FollowedItem> sports;
 }
 
 class _LearnerHome extends StatefulWidget {
@@ -77,8 +50,13 @@ class _LearnerHomeState extends State<_LearnerHome> {
   String? _notice;
 
   Future<_Data> _load() async {
-    final results = await Future.wait([_api.myTeams(), _api.schoolSports(), _api.favourites()]);
-    return _Data(teams: results[0] as List<MyTeam>, school: results[1] as SchoolSports, favourites: results[2] as Favourites);
+    final results = await Future.wait([_api.myTeams(), _api.schoolSports(), _api.favourites(), _api.allSports()]);
+    return _Data(
+      teams: results[0] as List<MyTeam>,
+      school: results[1] as SchoolSports,
+      favourites: results[2] as Favourites,
+      sports: results[3] as List<FollowedItem>,
+    );
   }
 
   void _reload() {
@@ -158,11 +136,23 @@ class _LearnerHomeState extends State<_LearnerHome> {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(_notice!, style: const TextStyle(fontSize: 13, color: AppColors.green, fontWeight: FontWeight.w700)),
           ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: SiteButton(
+            label: 'NOTIFICATIONS',
+            small: true,
+            variant: SiteButtonVariant.outline,
+            onPressed: () => openSiteRoute(context, SiteRoutes.learnerNotifications),
+          ),
+        ),
+        const SizedBox(height: 12),
         _myTeams(d.teams),
         const SizedBox(height: 20),
         _schoolTeams(d.school),
         const SizedBox(height: 20),
         _following(d.favourites, d.school),
+        const SizedBox(height: 20),
+        _sports(d.sports, d.favourites.sports),
       ],
     );
   }
@@ -242,6 +232,31 @@ class _LearnerHomeState extends State<_LearnerHome> {
     );
   }
 
+  Widget _sports(List<FollowedItem> all, List<FollowedItem> mine) {
+    final chosen = mine.map((s) => s.id).toSet();
+    return SectionCard(
+      title: 'Favourite sports',
+      child: all.isEmpty
+          ? const EmptyState('Sports could not be loaded.')
+          : Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in all)
+                    FilterChip(
+                      key: ValueKey('sport-${s.id}'),
+                      label: Text(s.name),
+                      selected: chosen.contains(s.id),
+                      onSelected: (on) => _run(() => _api.setFavouriteSport(s.id, on)),
+                    ),
+                ],
+              ),
+            ),
+    );
+  }
+
   Widget _following(Favourites f, SchoolSports school) {
     final favouriteTeams = f.teams.where((t) => !school.groups.any((g) => g.teams.any((s) => s.id == t.id))).toList();
     final empty = favouriteTeams.isEmpty && f.schools.isEmpty && f.competitions.isEmpty;
@@ -293,10 +308,6 @@ class _LearnerHomeState extends State<_LearnerHome> {
                         ),
                     ],
                   ),
-                ],
-                if (f.sports.isNotEmpty) ...[
-                  const _Eyebrow('Favourite sports'),
-                  Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(f.sports.join(', '), style: const TextStyle(fontSize: 13, color: AppColors.ink))),
                 ],
               ],
             ),
