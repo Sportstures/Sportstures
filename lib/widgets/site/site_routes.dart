@@ -24,6 +24,9 @@ abstract final class SiteRoutes {
   /// What a registered school gets: the management tools.
   static const forSchools = '/for-schools';
 
+  /// The signed-in player's page: their teams, school and what they follow.
+  static const learner = '/me';
+
   /// The signed-in coach's area.
   static const coach = '/coach';
   static const coachTeam = '/coach/team';

@@ -43,6 +43,7 @@ class _LoginPageState extends State<LoginPage> {
       final navigator = Navigator.of(context);
       navigator.pushNamedAndRemoveUntil(SiteRoutes.home, (route) => false);
       if (user.isCoach) navigator.pushNamed(SiteRoutes.coach);
+      if (user.isLearner) navigator.pushNamed(SiteRoutes.learner);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
