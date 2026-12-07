@@ -212,6 +212,18 @@ class _AuthButtons extends StatelessWidget {
               ),
               child: const Text('MY TEAM'),
             ),
+          if (user.isLearner)
+            FilledButton(
+              onPressed: () => openSiteRoute(context, SiteRoutes.learner),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.green,
+                shape: shape,
+                padding: padding,
+                minimumSize: const Size(0, 36),
+                textStyle: textStyle,
+              ),
+              child: const Text('MY SPORTSTURES'),
+            ),
           Tooltip(
             message: 'My account',
             child: TextButton(
