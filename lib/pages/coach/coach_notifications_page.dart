@@ -24,7 +24,13 @@ class CoachNotificationsPage extends StatelessWidget {
       currentRoute: SiteRoutes.coachNotifications,
       title: 'Notifications',
       subtitle: 'Invitations, scores to confirm and changes to your matches.',
-      builder: (context, coach) => const _Inbox(),
+      builder: (context, coach) => const NotificationsInbox(
+        currentRoute: SiteRoutes.coachNotifications,
+        subtitle: 'Invitations, scores to confirm and changes to your matches.',
+        settings: _coachSettings,
+        routeFor: notificationRoute,
+        emptyText: 'Nothing yet. Invitations and match changes will show here.',
+      ),
     );
   }
 }
@@ -50,14 +56,28 @@ String? notificationRoute(AppNotification n) {
   return null;
 }
 
-class _Inbox extends StatefulWidget {
-  const _Inbox();
+/// The inbox and its settings, for coaches and players alike. [settings] are (category, title, hint).
+class NotificationsInbox extends StatefulWidget {
+  const NotificationsInbox({
+    super.key,
+    required this.currentRoute,
+    required this.subtitle,
+    required this.settings,
+    required this.routeFor,
+    required this.emptyText,
+  });
+
+  final String currentRoute;
+  final String subtitle;
+  final List<(String, String, String)> settings;
+  final String? Function(AppNotification) routeFor;
+  final String emptyText;
 
   @override
-  State<_Inbox> createState() => _InboxState();
+  State<NotificationsInbox> createState() => _InboxState();
 }
 
-class _InboxState extends State<_Inbox> {
+class _InboxState extends State<NotificationsInbox> {
   late final NotificationsApi _api = NotificationsApi(SessionScope.read(context).api);
 
   static const _pageSize = 20;
@@ -123,7 +143,7 @@ class _InboxState extends State<_Inbox> {
   }
 
   Future<void> _open(AppNotification n) async {
-    final route = notificationRoute(n);
+    final route = widget.routeFor(n);
     if (!n.read) await _run(() => _api.markRead(n.id));
     if (route != null && mounted) openSiteRoute(context, route);
   }
@@ -151,9 +171,9 @@ class _InboxState extends State<_Inbox> {
   Widget build(BuildContext context) {
     final items = _items;
     return SiteScaffold(
-      currentRoute: SiteRoutes.coachNotifications,
+      currentRoute: widget.currentRoute,
       children: [
-        const PageHero(title: 'Notifications', breadcrumb: 'Notifications', subtitle: 'Invitations, scores to confirm and changes to your matches.'),
+        PageHero(title: 'Notifications', breadcrumb: 'Notifications', subtitle: widget.subtitle),
         ContentWidth(
           child: Padding(
             padding: const EdgeInsets.only(top: 28, bottom: 56),
@@ -181,7 +201,7 @@ class _InboxState extends State<_Inbox> {
                         : items == null
                             ? const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
                             : items.isEmpty
-                                ? const EmptyState('Nothing yet. Invitations and match changes will show here.')
+                                ? EmptyState(widget.emptyText)
                                 : DividedColumn(children: [for (final n in items) _row(n)]),
                   ),
                   if (_hasMore) ...[
@@ -254,7 +274,7 @@ class _InboxState extends State<_Inbox> {
               ? const EmptyState("Your settings couldn't be loaded. Refresh the page to try again.")
               : DividedColumn(
                   children: [
-                    for (final (category, title, hint) in _coachSettings)
+                    for (final (category, title, hint) in widget.settings)
                       // Transparent Material so the switch row can draw its tap effect inside the card.
                       Material(
                         type: MaterialType.transparency,

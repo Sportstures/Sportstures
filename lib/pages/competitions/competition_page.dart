@@ -11,6 +11,7 @@ import '../../widgets/site/page_hero.dart';
 import '../../widgets/site/site_routes.dart';
 import '../../widgets/site/site_scaffold.dart';
 import '../../widgets/site/ui_kit.dart';
+import '../../widgets/site/follow_button.dart';
 import '../coach/photo_badge.dart';
 import '../matches/match_page.dart';
 
@@ -142,7 +143,7 @@ class _CompetitionViewState extends State<_CompetitionView> {
           child: Padding(
             padding: const EdgeInsets.only(top: 28, bottom: 56),
             child: data != null
-                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_table(data), ..._matchSections()])
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [FollowButton(kind: FollowKind.competition, id: data.competition.id), const SizedBox(height: 12), _table(data), ..._matchSections()])
                 : _error == null
                     ? const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator()))
                     : SectionCard(

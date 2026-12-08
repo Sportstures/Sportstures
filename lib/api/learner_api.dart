@@ -1,3 +1,4 @@
+import '../data/api_matches.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
 
@@ -34,7 +35,7 @@ class LearnerTeam {
     return LearnerTeam(
       id: json['id'] as int,
       name: '${json['name']}',
-      level: json['ageGroup'] as String? ?? json['level'] as String?,
+      level: json['ageGroup'] as String? ?? ApiMatchSource.ageGroupLabel(json['level'] as String?),
       sport: sport?['name'] as String?,
       schoolName: school?['name'] as String?,
       schoolId: school?['id'] as int?,
@@ -105,7 +106,7 @@ class FollowedItem {
 class Favourites {
   const Favourites({this.sports = const [], this.teams = const [], this.schools = const [], this.competitions = const []});
 
-  final List<String> sports;
+  final List<FollowedItem> sports;
   final List<LearnerTeam> teams;
   final List<FollowedItem> schools;
   final List<FollowedItem> competitions;
@@ -113,7 +114,7 @@ class Favourites {
   factory Favourites.fromJson(Map<String, dynamic> json) {
     List<Map<String, dynamic>> maps(Object? list) => [for (final m in (list as List? ?? const [])) if (m is Map) Map<String, dynamic>.from(m)];
     return Favourites(
-      sports: [for (final s in maps(json['sports'])) '${s['name']}'],
+      sports: [for (final s in maps(json['sports'])) FollowedItem(id: s['id'] as int, name: '${s['name']}')],
       teams: [for (final t in maps(json['teams'])) LearnerTeam.fromJson(t)],
       schools: [
         for (final s in maps(json['schools']))
@@ -172,6 +173,19 @@ class LearnerApi {
 
   Future<void> setFavouriteTeam(int teamId, bool on) =>
       on ? _client.put('/api/me/favorites/teams/$teamId') : _client.delete('/api/me/favorites/teams/$teamId');
+
+  /// Every sport, A to Z. Empty when they cannot be loaded, so the rest of the page still works.
+  Future<List<FollowedItem>> allSports() async {
+    try {
+      final body = await _client.get('/api/sports', auth: false) as Map;
+      return [for (final s in (body['sports'] as List? ?? const [])) if (s is Map) FollowedItem(id: s['id'] as int, name: '${s['name']}')];
+    } on ApiException {
+      return const [];
+    }
+  }
+
+  Future<void> setFavouriteSport(int sportId, bool on) =>
+      on ? _client.put('/api/me/favorites/sports/$sportId') : _client.delete('/api/me/favorites/sports/$sportId');
 
   Future<void> setFollowSchool(int schoolId, bool on) =>
       on ? _client.put('/api/me/favorites/schools/$schoolId') : _client.delete('/api/me/favorites/schools/$schoolId');

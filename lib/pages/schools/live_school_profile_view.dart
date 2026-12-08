@@ -10,6 +10,7 @@ import '../../widgets/site/page_hero.dart';
 import '../../widgets/site/site_routes.dart';
 import '../../widgets/site/site_scaffold.dart';
 import '../../widgets/site/ui_kit.dart';
+import '../../widgets/site/follow_button.dart';
 import '../coach/photo_badge.dart';
 
 /// One school's page on live data, found by its id, or by name when that is all the caller has.
@@ -108,6 +109,8 @@ class _LiveSchoolProfileViewState extends State<LiveSchoolProfileView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        FollowButton(kind: FollowKind.school, id: s.id),
+        const SizedBox(height: 12),
         StatsBand(valueColor: AppColors.orange, stats: [
           (Icons.groups_outlined, '${s.teamCount}', 'Teams'),
           (Icons.sports, '${s.sports.length}', 'Sports played'),

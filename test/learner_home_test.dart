@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:website/api/api_client.dart';
+import 'package:website/api/learner_api.dart';
 import 'package:website/api/session.dart';
 import 'package:website/pages/learner/learner_home_page.dart';
 
@@ -99,6 +100,14 @@ class _Backend {
       schoolFollowed = false;
       return _json(200, {});
     }
+    if (path == '/api/sports') {
+      return _json(200, {
+        'sports': [
+          {'id': 7, 'name': 'Rugby'},
+          {'id': 8, 'name': 'Netball'},
+        ],
+      });
+    }
     if (path.startsWith('/api/me/favorites/') || path.startsWith('/api/competitions/')) return _json(200, {});
     return _json(404, {'error': {'code': 'NOT_FOUND', 'message': 'no'}});
   }
@@ -172,6 +181,26 @@ void main() {
     await tester.tap(find.byTooltip('Stop following this team'));
     await tester.pumpAndSettle();
     expect(b.calls, contains('DELETE /api/me/favorites/teams/40'));
+  });
+
+  test('a team level is shown the way the rest of the site shows it', () {
+    expect(LearnerTeam.fromJson({'id': 1, 'name': 'X', 'level': '1st_team'}).level, '1st Team');
+    expect(LearnerTeam.fromJson({'id': 1, 'name': 'X', 'level': 'u16'}).level, 'U/16');
+    expect(LearnerTeam.fromJson({'id': 1, 'name': 'X', 'level': 'u16', 'ageGroup': 'U/16'}).level, 'U/16');
+  });
+
+  testWidgets('favourite sports are chips that switch on and off', (tester) async {
+    final b = await _pump(tester);
+    expect(tester.widget<FilterChip>(find.byKey(const ValueKey('sport-7'))).selected, isTrue);
+    expect(tester.widget<FilterChip>(find.byKey(const ValueKey('sport-8'))).selected, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('sport-8')));
+    await tester.pumpAndSettle();
+    expect(b.calls, contains('PUT /api/me/favorites/sports/8'));
+
+    await tester.tap(find.byKey(const ValueKey('sport-7')));
+    await tester.pumpAndSettle();
+    expect(b.calls, contains('DELETE /api/me/favorites/sports/7'));
   });
 
   testWidgets('a visitor is asked to log in, and a coach is told this page is for players', (tester) async {

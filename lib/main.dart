@@ -23,6 +23,7 @@ import 'pages/coach/coach_team_details_page.dart';
 import 'pages/coach/coach_team_page.dart';
 import 'pages/competitions/competition_page.dart';
 import 'pages/learner/learner_home_page.dart';
+import 'pages/learner/learner_notifications_page.dart';
 import 'pages/matches/match_page.dart';
 import 'pages/competitions/competitions_page.dart';
 import 'pages/contact/contact_page.dart';
@@ -147,6 +148,7 @@ class _TobunAppState extends State<TobunApp> {
         SiteRoutes.competition: (_) => const CompetitionPage(),
         SiteRoutes.match: (_) => const MatchPage(),
         SiteRoutes.learner: (_) => const LearnerHomePage(),
+        SiteRoutes.learnerNotifications: (_) => const LearnerNotificationsPage(),
         SiteRoutes.competitions: (_) => const CompetitionsPage(),
         SiteRoutes.account: (_) => const AccountPage(),
         SiteRoutes.coachTeamDetails: (_) => const CoachTeamDetailsPage(),
