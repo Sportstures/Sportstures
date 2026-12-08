@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../ai/ai_provider.dart';
 import '../../ai/ai_service.dart';
+import '../../api/api_exception.dart';
+import '../../api/assistant_api.dart';
+import '../../api/session.dart';
 import '../../data/match_store.dart';
 import '../../data/models.dart';
 import '../../theme/app_colors.dart';
 import 'ai_analysis_view.dart';
+import 'site_routes.dart';
 
 /// One line in the conversation.
 class _Turn {
@@ -119,6 +123,10 @@ class _AssistantPanelState extends State<_AssistantPanel> {
 
   List<String> get _starters {
     final store = MatchScope.maybeOf(context);
+    if (store?.api != null) {
+      final user = SessionScope.maybeOf(context)?.user;
+      return assistantStarters(signedIn: user != null, coach: user?.isCoach ?? false);
+    }
     return store?.api != null && store!.data == null ? _generalStarters : aiService.starterQuestions();
   }
 
@@ -146,8 +154,28 @@ class _AssistantPanelState extends State<_AssistantPanel> {
     setState(() => _turns.add(_Turn.thinking(trimmed)));
     _scrollToEnd();
 
-    // Never answer a live site's questions from the sample data.
     final store = MatchScope.maybeOf(context);
+    // On the live site the backend's assistant answers, about the asker's own teams when signed in.
+    final api = store?.api;
+    if (api != null) {
+      final session = SessionScope.maybeOf(context);
+      try {
+        final answer = await AssistantApi(session?.api ?? api).chat(trimmed, signedIn: session?.isSignedIn ?? false);
+        if (!mounted) return;
+        setState(() {
+          _turns
+            ..removeLast()
+            ..add(_Turn.answered(trimmed, answer));
+        });
+        _scrollToEnd();
+        return;
+      } on ApiException {
+        // Fall back to answering from the matches on the site.
+        if (!mounted) return;
+      }
+    }
+
+    // Never answer a live site's questions from the sample data.
     if (store?.api != null && store!.data == null) await store.ensureLoaded();
     if (!mounted) return;
     final answer = store?.api != null && store!.data == null
@@ -347,12 +375,7 @@ class _AnswerView extends StatelessWidget {
                 padding: EdgeInsets.only(top: 2, right: 7),
                 child: Icon(Icons.auto_awesome, size: 13, color: AppColors.green),
               ),
-              Expanded(
-                child: Text(
-                  answer.text,
-                  style: const TextStyle(fontSize: 12, color: AppColors.ink, height: 1.5),
-                ),
-              ),
+              Expanded(child: _ReplyText(answer.text)),
             ],
           ),
           if (answer.insights.isNotEmpty) ...[
@@ -363,6 +386,30 @@ class _AnswerView extends StatelessWidget {
             const SizedBox(height: 8),
             _AnalyseLink(fixture: fixture),
           ],
+          if (answer.actions.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(left: 20),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final action in answer.actions)
+                    OutlinedButton(
+                      onPressed: () => openSiteRoute(context, action.route),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.green,
+                        side: const BorderSide(color: AppColors.green),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        minimumSize: const Size(0, 30),
+                        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                      child: Text(action.label),
+                    ),
+                ],
+              ),
+            ),
+          ],
           if (answer.suggestions.isNotEmpty) ...[
             const SizedBox(height: 10),
             _Suggestions(items: answer.suggestions, onPick: onPick),
@@ -370,6 +417,24 @@ class _AnswerView extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// The reply, with its first line as a heading when there is more than one line, as the backend writes it.
+class _ReplyText extends StatelessWidget {
+  const _ReplyText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 12, color: AppColors.ink, height: 1.5);
+    final newline = text.indexOf('\n');
+    if (newline < 0) return Text(text, style: style);
+    return Text.rich(TextSpan(style: style, children: [
+      TextSpan(text: text.substring(0, newline), style: const TextStyle(fontWeight: FontWeight.w800)),
+      TextSpan(text: text.substring(newline)),
+    ]));
   }
 }
 
