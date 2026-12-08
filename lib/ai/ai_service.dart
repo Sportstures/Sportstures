@@ -163,6 +163,14 @@ class AiPick {
   final double score;
 }
 
+/// A button under an answer that opens a page of the site.
+class AiAction {
+  const AiAction({required this.label, required this.route});
+
+  final String label;
+  final String route;
+}
+
 /// A question put to the assistant, and what came back.
 class AiAnswer {
   const AiAnswer({
@@ -170,6 +178,7 @@ class AiAnswer {
     this.insights = const [],
     this.fixture,
     this.suggestions = const [],
+    this.actions = const [],
   });
 
   /// The reply itself, in plain language.
@@ -184,6 +193,9 @@ class AiAnswer {
 
   /// Questions that follow naturally from this one.
   final List<String> suggestions;
+
+  /// Pages to open from the answer, at most four.
+  final List<AiAction> actions;
 }
 
 /// The seam between the site and whatever is doing the thinking.
