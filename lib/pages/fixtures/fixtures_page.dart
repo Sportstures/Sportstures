@@ -7,6 +7,7 @@ import '../../utils/formatters.dart';
 import '../../widgets/site/ai_analysis_view.dart';
 import '../../widgets/site/ai_picks_card.dart';
 import '../../widgets/site/filter_bar.dart';
+import '../../widgets/site/for_you_section.dart';
 import '../../widgets/site/match_data_builder.dart';
 import '../../widgets/site/match_rows.dart';
 import '../../widgets/site/page_hero.dart';
@@ -125,6 +126,7 @@ class _FixturesViewState extends State<_FixturesView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const ForYouSection(padding: EdgeInsets.only(bottom: 20)),
                 const LiveNowSection(),
                 FilterBar(
                   searchLabel: 'Search fixtures',
