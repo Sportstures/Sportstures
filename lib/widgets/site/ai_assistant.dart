@@ -146,6 +146,16 @@ class _AssistantPanelState extends State<_AssistantPanel> {
     super.dispose();
   }
 
+  /// What the assistant can be asked, in words that match who is asking. On the live site the backend
+  /// answers: about the person's own teams when signed in, about public matches when not.
+  String get _intro {
+    if (MatchScope.maybeOf(context)?.api == null) return 'Ask about any school, sport or region in the season so far.';
+    final user = SessionScope.maybeOf(context)?.user;
+    if (user == null) return "Ask about this week's matches, live scores, results and who is top of the log.";
+    if (user.isCoach) return 'Ask about your next match, what needs your attention, your results and your squad.';
+    return 'Ask about when your teams play next, your results and where you are on the log.';
+  }
+
   Future<void> _send(String question) async {
     final trimmed = question.trim();
     if (trimmed.isEmpty) return;
@@ -221,7 +231,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (_turns.isEmpty) _Welcome(starters: _starters, onPick: _send),
+                  if (_turns.isEmpty) _Welcome(intro: _intro, starters: _starters, onPick: _send),
                   for (final turn in _turns) _TurnView(turn: turn, onPick: _send),
                 ],
               ),
@@ -262,7 +272,7 @@ class _PanelHeader extends StatelessWidget {
                 ),
                 SizedBox(height: 1),
                 Text(
-                  'Fixtures, form and tables',
+                  'Matches, results and the log',
                   style: TextStyle(color: Colors.white70, fontSize: 10),
                 ),
               ],
@@ -281,8 +291,9 @@ class _PanelHeader extends StatelessWidget {
 }
 
 class _Welcome extends StatelessWidget {
-  const _Welcome({required this.starters, required this.onPick});
+  const _Welcome({required this.intro, required this.starters, required this.onPick});
 
+  final String intro;
   final List<String> starters;
   final ValueChanged<String> onPick;
 
@@ -291,9 +302,9 @@ class _Welcome extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Ask about any school, sport or region in the season so far.',
-          style: TextStyle(fontSize: 12, color: AppColors.ink, height: 1.5),
+        Text(
+          intro,
+          style: const TextStyle(fontSize: 12, color: AppColors.ink, height: 1.5),
         ),
         const SizedBox(height: 12),
         _Suggestions(items: starters, onPick: onPick),
@@ -553,7 +564,7 @@ class _Composer extends StatelessWidget {
               textInputAction: TextInputAction.send,
               style: const TextStyle(fontSize: 12, color: AppColors.ink),
               decoration: const InputDecoration(
-                hintText: 'Ask about a school, sport or region…',
+                hintText: 'Type your question…',
                 hintStyle: TextStyle(fontSize: 12, color: AppColors.muted),
                 border: InputBorder.none,
                 isDense: true,

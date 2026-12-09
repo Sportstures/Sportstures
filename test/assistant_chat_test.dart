@@ -93,6 +93,8 @@ void main() {
   testWidgets('a visitor asks a starter question and the backend answers, without a login', (tester) async {
     final b = await _pump(tester);
     expect(find.text("What's on this week?"), findsOneWidget);
+    expect(find.textContaining('live scores, results and who is top of the log'), findsOneWidget);
+    expect(find.text('Matches, results and the log'), findsOneWidget);
 
     await tester.tap(find.text("What's on this week?"));
     await tester.pumpAndSettle();
@@ -110,6 +112,7 @@ void main() {
   testWidgets('signed in, the question carries the login, and a match button opens the match', (tester) async {
     final b = await _pump(tester, signIn: true);
     expect(find.text('When do we play next?'), findsOneWidget);
+    expect(find.textContaining('when your teams play next'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'when do we play');
     await tester.testTextInput.receiveAction(TextInputAction.send);
@@ -126,6 +129,7 @@ void main() {
   testWidgets('a coach is offered coach questions', (tester) async {
     await _pump(tester, backend: _Backend(role: 'coach'), signIn: true);
     expect(find.text('What needs my attention?'), findsOneWidget);
+    expect(find.textContaining('what needs your attention'), findsOneWidget);
   });
 
   testWidgets('when the assistant is down, the panel still answers instead of breaking', (tester) async {
