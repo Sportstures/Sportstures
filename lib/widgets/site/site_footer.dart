@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../api/api_exception.dart';
+import '../../api/session.dart';
 import '../../data/models.dart';
 import '../../config/site_links.dart';
 import '../../theme/app_colors.dart';
@@ -267,15 +269,38 @@ class _NewsletterState extends State<_Newsletter> {
     super.dispose();
   }
 
-  void _subscribe() {
-    final valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim());
-    // TODO: send the address to the Node/JS backend newsletter endpoint
+  bool _sending = false;
+
+  void _say(String text) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(valid ? 'Thanks for subscribing!' : 'Enter a valid email address'),
-      ));
-    if (valid) _email.clear();
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _subscribe() async {
+    if (_sending) return;
+    final email = _email.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      _say('Enter a valid email address');
+      return;
+    }
+    // Read without listening: the footer is also built without a session (tests, sample mode).
+    final api = context.getInheritedWidgetOfExactType<SessionScope>()?.notifier?.api;
+    if (api == null) {
+      _say("Sign-up isn't available right now. Please try again later.");
+      return;
+    }
+    setState(() => _sending = true);
+    try {
+      await api.post('/api/newsletter', body: {'email': email, 'source': 'website'}, auth: false);
+      _email.clear();
+      _say('Thanks for subscribing!');
+    } on ApiException catch (e) {
+      _say(e.fieldErrors.isNotEmpty ? e.fieldErrors.values.first : e.message);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -321,10 +346,10 @@ class _NewsletterState extends State<_Newsletter> {
             SizedBox(
               height: 40,
               child: SiteButton(
-                label: 'Subscribe',
+                label: _sending ? 'Sending…' : 'Subscribe',
                 variant: SiteButtonVariant.orange,
                 small: true,
-                onPressed: _subscribe,
+                onPressed: _sending ? null : _subscribe,
               ),
             ),
           ],
