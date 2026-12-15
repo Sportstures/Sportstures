@@ -14,6 +14,7 @@ import '../../widgets/site/site_routes.dart';
 import '../../widgets/site/site_scaffold.dart';
 import '../../widgets/site/ui_kit.dart';
 import '../competitions/competition_page.dart';
+import '../teams/team_page.dart';
 
 /// One match: the score, the goals, the lineups and the report. Public: `/match?id=<id>`.
 class MatchPage extends StatelessWidget {
@@ -217,7 +218,12 @@ class _Scoreboard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 16, fontWeight: bold ? FontWeight.w900 : FontWeight.w700, color: AppColors.ink, height: 1.3)),
         if (side.teamName.isNotEmpty && side.teamName != side.schoolName)
-          Text(side.teamName, textAlign: TextAlign.center, style: _muted),
+          InkWell(
+            onTap: side.teamId == null ? null : () => openSiteRoute(context, TeamPage.routeFor(side.teamId!)),
+            child: Text(side.teamName,
+                textAlign: TextAlign.center,
+                style: side.teamId == null ? _muted : _muted.copyWith(color: AppColors.green, fontWeight: FontWeight.w700)),
+          ),
       ],
     );
     return Expanded(
