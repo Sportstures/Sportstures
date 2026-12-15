@@ -53,6 +53,8 @@ String? notificationRoute(AppNotification n) {
     return CoachLivePage.routeFor(id);
   }
   if (n.type.startsWith('fixture_')) return SiteRoutes.coachMatches;
+  if (n.type.startsWith('reminder_')) return SiteRoutes.coach;
+  if (n.type.startsWith('join_') || n.type.startsWith('player_')) return SiteRoutes.coachTeam;
   return null;
 }
 
