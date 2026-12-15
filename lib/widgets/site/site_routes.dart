@@ -60,6 +60,9 @@ abstract final class SiteRoutes {
   /// One match: score, goals, lineups and report. Takes `?id=<id>`.
   static const match = '/match';
 
+  /// A team's public page: record, form and matches. Takes `?id=<id>`.
+  static const team = '/team';
+
   /// Score a match as it happens. Takes `?fixture=<id>`.
   static const coachLive = '/coach/live';
 

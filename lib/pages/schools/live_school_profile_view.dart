@@ -12,6 +12,7 @@ import '../../widgets/site/site_scaffold.dart';
 import '../../widgets/site/ui_kit.dart';
 import '../../widgets/site/follow_button.dart';
 import '../coach/photo_badge.dart';
+import '../teams/team_page.dart';
 
 /// One school's page on live data, found by its id, or by name when that is all the caller has.
 class LiveSchoolProfileView extends StatefulWidget {
@@ -170,7 +171,9 @@ class _LiveSchoolProfileViewState extends State<LiveSchoolProfileView> {
             : DividedColumn(
                 children: [
                   for (final t in teams)
-                    Padding(
+                    InkWell(
+                      onTap: t.id == null ? null : () => openSiteRoute(context, TeamPage.routeFor(t.id!)),
+                      child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Row(
                         children: [
@@ -191,6 +194,7 @@ class _LiveSchoolProfileViewState extends State<LiveSchoolProfileView> {
                           CountLabel(count: t.playerCount, noun: 'player'),
                         ],
                       ),
+                    ),
                     ),
                 ],
               ),

@@ -3,8 +3,9 @@ import 'api_exception.dart';
 
 /// One side of a match: the team, and the school it plays for.
 class MatchSide {
-  const MatchSide({required this.teamName, required this.schoolName, this.schoolId, this.town});
+  const MatchSide({required this.teamName, required this.schoolName, this.teamId, this.schoolId, this.town});
 
+  final int? teamId;
   final String teamName;
   final String schoolName;
   final int? schoolId;
@@ -16,6 +17,7 @@ class MatchSide {
     return MatchSide(
       teamName: '${team['name'] ?? ''}',
       schoolName: '${school['name'] ?? team['name'] ?? ''}',
+      teamId: team['id'] as int?,
       schoolId: school['id'] as int?,
       town: school['town'] as String?,
     );

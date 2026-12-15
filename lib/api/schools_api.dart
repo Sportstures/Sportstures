@@ -76,8 +76,9 @@ class SchoolFilters {
 }
 
 class SchoolTeam {
-  const SchoolTeam({required this.name, this.sport, this.ageGroup, this.coach, this.logoUrl, this.playerCount = 0});
+  const SchoolTeam({this.id, required this.name, this.sport, this.ageGroup, this.coach, this.logoUrl, this.playerCount = 0});
 
+  final int? id;
   final String name;
   final String? sport;
   final String? ageGroup;
@@ -86,6 +87,7 @@ class SchoolTeam {
   final int playerCount;
 
   factory SchoolTeam.fromJson(Map<String, dynamic> json) => SchoolTeam(
+        id: json['id'] as int?,
         name: '${json['name']}',
         sport: json['sport'] is Map ? (json['sport'] as Map)['name'] as String? : null,
         ageGroup: json['ageGroup'] as String?,
