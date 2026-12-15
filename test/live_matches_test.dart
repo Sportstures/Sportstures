@@ -289,7 +289,9 @@ void main() {
       await _pumpApp(tester, _Backend());
       await _goTo(tester, 'Standings');
       expect(find.text('LEAGUE TABLE'), findsWidgets);
-      expect(find.text('FOOTBALL ALL AGES - ALL COMPETITIONS'), findsOneWidget);
+      // One age group at a time: never every age group in one table.
+      expect(find.textContaining('FOOTBALL '), findsWidgets);
+      expect(find.textContaining('ALL AGES'), findsNothing);
       expect(find.text('Northview High'), findsWidgets);
       expect(find.text('Riverside College'), findsWidgets);
       expect(find.textContaining('No results for this table yet'), findsNothing);
