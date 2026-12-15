@@ -90,7 +90,16 @@ class _AccountState extends State<_Account> {
             );
     }
     return TwoColumnLayout(
-      main: _ProfileForm(api: _api, profile: profile, onSaved: (p) => setState(() => _profile = p)),
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ProfileForm(api: _api, profile: profile, onSaved: (p) => setState(() => _profile = p)),
+          if (profile.learner != null) ...[
+            const SizedBox(height: 16),
+            _SchoolForm(api: _api, details: profile.learner!, onSaved: (p) => setState(() => _profile = p)),
+          ],
+        ],
+      ),
       sidebar: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -441,4 +450,126 @@ class _EmailFormState extends State<_EmailForm> {
       ],
     ]);
   }
+}
+
+/// A learner's school, class and sport. Saves only what changed; clearing the sport removes it.
+class _SchoolForm extends StatefulWidget {
+  const _SchoolForm({required this.api, required this.details, required this.onSaved});
+
+  final AccountApi api;
+  final LearnerDetails details;
+  final ValueChanged<Profile> onSaved;
+
+  @override
+  State<_SchoolForm> createState() => _SchoolFormState();
+}
+
+class _SchoolFormState extends State<_SchoolForm> {
+  final _form = GlobalKey<FormState>();
+  late final _school = TextEditingController(text: widget.details.school ?? '');
+  late final _class = TextEditingController(text: widget.details.className ?? '');
+  late final _sport = TextEditingController(text: widget.details.sport ?? '');
+  late final _team = TextEditingController(text: widget.details.teamName ?? '');
+  late final _jersey = TextEditingController(text: widget.details.jerseyNumber?.toString() ?? '');
+  late final _level = TextEditingController(text: widget.details.level ?? '');
+  late int? _grade = widget.details.grade;
+  bool _saving = false;
+  String? _error;
+  String? _done;
+
+  @override
+  void dispose() {
+    for (final c in [_school, _class, _sport, _team, _jersey, _level]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!(_form.currentState?.validate() ?? false)) return;
+    final d = widget.details;
+    final school = _school.text.trim();
+    final className = _class.text.trim();
+    final sport = _sport.text.trim();
+    final team = _team.text.trim();
+    final jersey = _jersey.text.trim();
+    final level = _level.text.trim();
+    final schoolChanges = <String, Object?>{
+      if (school.isNotEmpty && school != (d.school ?? '')) 'name': school,
+      if (_grade != null && _grade != d.grade) 'grade': _grade,
+      if (className.isNotEmpty && className != (d.className ?? '')) 'className': className,
+    };
+    final sportChanges = <String, Object?>{
+      if (sport.isNotEmpty && sport != (d.sport ?? '')) 'name': sport,
+      if (team != (d.teamName ?? '')) 'teamName': team,
+      if (jersey != (d.jerseyNumber?.toString() ?? '')) 'jerseyNumber': jersey.isEmpty ? null : int.parse(jersey),
+      if (level != (d.level ?? '')) 'level': level,
+    };
+    final clearSport = sport.isEmpty && d.sport != null;
+    final changes = <String, Object?>{
+      if (schoolChanges.isNotEmpty) 'school': schoolChanges,
+      if (clearSport) 'sport': null else if (sport.isNotEmpty && sportChanges.isNotEmpty) 'sport': sportChanges,
+    };
+    if (changes.isEmpty) {
+      setState(() {
+        _error = null;
+        _done = 'Nothing has changed.';
+      });
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+      _done = null;
+    });
+    try {
+      final saved = await widget.api.update(changes);
+      if (!mounted) return;
+      widget.onSaved(saved);
+      setState(() => _done = 'Your school and sport are saved.');
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = _message(e));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _card('School and sport', _form, [
+        TextFormField(controller: _school, maxLength: 255, decoration: _input('School')),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: DropdownButtonFormField<int>(
+              initialValue: _grade,
+              decoration: _input('Grade'),
+              items: [for (var g = 1; g <= 12; g++) DropdownMenuItem(value: g, child: Text('Grade $g'))],
+              onChanged: (g) => setState(() => _grade = g),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: TextFormField(controller: _class, maxLength: 50, decoration: _input('Class'))),
+        ]),
+        const SizedBox(height: 12),
+        TextFormField(controller: _sport, maxLength: 100, decoration: _input('Sport (clear it to leave your sport)')),
+        const SizedBox(height: 12),
+        TextFormField(controller: _team, maxLength: 100, decoration: _input('Team name (optional)')),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: TextFormField(
+              controller: _jersey,
+              maxLength: 3,
+              keyboardType: TextInputType.number,
+              decoration: _input('Jersey number'),
+              validator: (v) => RegExp(r'^[0-9]*$').hasMatch((v ?? '').trim()) ? null : 'Digits only',
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: TextFormField(controller: _level, maxLength: 50, decoration: _input('Level (e.g. U/16)'))),
+        ]),
+        _Status(error: _error, done: _done),
+        const SizedBox(height: 14),
+        SiteButton(label: _saving ? 'SAVING…' : 'SAVE SCHOOL AND SPORT', small: true, onPressed: _saving ? null : _save),
+      ]);
 }

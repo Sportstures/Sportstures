@@ -163,6 +163,10 @@ void main() {
     expect(to('match_invitation_accepted', 4), '/coach/match-invitations');
     expect(to('goal_disputed', 4), '/coach/live?fixture=4');
     expect(to('fixture_cancelled', 4), '/coach/matches');
+    expect(to('reminder_lineup', 4), '/coach');
+    expect(to('reminder_report', 4), '/coach');
+    expect(to('join_requested'), '/coach/team');
+    expect(to('player_left'), '/coach/team');
     expect(to('something_else'), isNull);
   });
 }
