@@ -57,7 +57,7 @@ class _StandingsView extends StatefulWidget {
 class _StandingsViewState extends State<_StandingsView> {
   // Draft filter values; they only take effect when FILTER is pressed.
   late var _sport = _defaultSport;
-  late String? _ageGroup = _defaultAgeGroup;
+  late String? _ageGroup = _defaultAgeGroupFor(_defaultSport);
   String? _region;
   String? _league;
   late var _season = widget.data.seasonOptions.first;
@@ -73,13 +73,27 @@ class _StandingsViewState extends State<_StandingsView> {
     return (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
   }
 
-  /// U/19 when the opening sport has U/19 results (the sample data always does), otherwise every
-  /// age group, so the page does not open on an empty table.
-  String? get _defaultAgeGroup {
-    if (!widget.data.ageGroupOptions.contains('U/19')) return null;
-    if (widget.data.isSample) return 'U/19';
-    final sport = _defaultSport;
-    return widget.data.results.any((r) => r.fixture.sport == sport && r.fixture.ageGroup == 'U/19') ? 'U/19' : null;
+  /// The age groups that have results in [sport]; every age group when it has none yet.
+  /// A table only ever covers one age group: mixing, say, 1st teams and U/16 in one table
+  /// would rank teams that never meet.
+  List<String> _ageGroupsFor(Sport sport) {
+    if (widget.data.isSample) return widget.data.ageGroupOptions;
+    final found = {for (final r in widget.data.results) if (r.fixture.sport == sport) r.fixture.ageGroup}.toList()..sort();
+    return found.isEmpty ? widget.data.ageGroupOptions : found;
+  }
+
+  /// U/19 when the sport has it, otherwise the age group with the most results, so the page
+  /// opens on a table that has something in it.
+  String? _defaultAgeGroupFor(Sport sport) {
+    final options = _ageGroupsFor(sport);
+    if (options.isEmpty) return null;
+    if (options.contains('U/19')) return 'U/19';
+    final counts = <String, int>{};
+    for (final r in widget.data.results) {
+      if (r.fixture.sport == sport) counts.update(r.fixture.ageGroup, (n) => n + 1, ifAbsent: () => 1);
+    }
+    if (counts.isEmpty) return options.first;
+    return (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
   }
 
   /// Every (sport, age group) that has results, most results first. Null for the sample data,
@@ -105,7 +119,7 @@ class _StandingsViewState extends State<_StandingsView> {
   void _reset() {
     setState(() {
       _sport = _defaultSport;
-      _ageGroup = _defaultAgeGroup;
+      _ageGroup = _defaultAgeGroupFor(_defaultSport);
       _region = null;
       _league = null;
       _season = widget.data.seasonOptions.first;
@@ -231,16 +245,19 @@ class _StandingsViewState extends State<_StandingsView> {
             value: _sport,
             options: Sport.values,
             labelOf: (sport) => sport.label,
-            onChanged: (value) => setState(() => _sport = value ?? _sport),
+            onChanged: (value) => setState(() {
+              _sport = value ?? _sport;
+              // Keep to an age group that sport has.
+              if (!_ageGroupsFor(_sport).contains(_ageGroup)) _ageGroup = _defaultAgeGroupFor(_sport);
+            }),
           ),
         ),
         FilterField(
           label: 'Age Group',
           child: FilterDropdown<String>(
             value: _ageGroup,
-            options: widget.data.ageGroupOptions,
+            options: _ageGroupsFor(_sport),
             labelOf: (age) => age,
-            allLabel: 'All Age Groups',
             onChanged: (value) => setState(() => _ageGroup = value),
           ),
         ),

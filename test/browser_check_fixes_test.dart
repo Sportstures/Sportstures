@@ -84,6 +84,35 @@ void main() {
     expect(find.textContaining('No results for this table yet'), findsNothing);
   });
 
+  testWidgets('a standings table never mixes age groups', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Map<String, dynamic> played(int id, Map<String, dynamic> home, Map<String, dynamic> away) =>
+        {..._fixture(id, -id, status: 'finished'), 'homeTeam': home, 'awayTeam': away, 'score': {'home': 2, 'away': 1}};
+    Map<String, dynamic> u16(int id, String school) => {..._team(id, school), 'level': 'u16'};
+    final results = [
+      played(1, _team(1, 'Greenwood Academy'), _team(2, 'Westbury High')),
+      played(2, _team(1, 'Greenwood Academy'), _team(2, 'Westbury High')),
+      played(3, u16(3, 'Meadowbrook College'), u16(4, 'Seaview Academy')),
+    ];
+    final api = ApiClient(
+      baseUrl: 'http://api.test',
+      httpClient: MockClient((r) async => http.Response(
+          jsonEncode({'fixtures': r.url.queryParameters['when'] == 'past' ? results : []}), 200)),
+    );
+    await tester.pumpWidget(MatchScope(store: MatchStore.api(api), child: const MaterialApp(home: StandingsPage())));
+    await tester.pumpAndSettle();
+    // Opens on the age group with the most results, and the other one's schools are not in the table.
+    expect(find.text('Greenwood Academy'), findsWidgets);
+    expect(find.text('Meadowbrook College'), findsNothing);
+    // There is no option that combines age groups.
+    await tester.tap(find.text('1st Team').first);
+    await tester.pumpAndSettle();
+    expect(find.text('All Age Groups'), findsNothing);
+    expect(find.text('U/16'), findsWidgets);
+  });
+
   testWidgets('counts of matches are spelled correctly', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Column(children: [CountLabel(count: 5, noun: 'match'), CountLabel(count: 2, noun: 'player')])));
     expect(find.text('5 MATCHES'), findsOneWidget);
